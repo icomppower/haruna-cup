@@ -62,8 +62,9 @@ function applyStatic() {
 }
 async function main() {
   if (!navigator.gpu) { $('msg').textContent = t('WebGPU is not available in this browser.'); return; }
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!adapter) { $('msg').textContent = t('No WebGPU adapter.'); return; }
+  let adapter = null;   // some phones return nothing for one power preference and an adapter for another
+  for (const o of [{ powerPreference: 'high-performance' }, {}, { powerPreference: 'low-power' }]) { try { adapter = await navigator.gpu.requestAdapter(o); } catch (e) {} if (adapter) break; }
+  if (!adapter) { $('msg').textContent = t('This browser has WebGPU switched off or does not support this phone\'s graphics chip. Try Safari on iOS 26 or Chrome on Android 12 or later, or open the link on a laptop.'); return; }
   const hasTS = adapter.features.has('timestamp-query');
   const device = await adapter.requestDevice({ requiredFeatures: hasTS ? ['timestamp-query'] : [] });
   device.addEventListener('uncapturederror', e => console.error('GPU', e.error.message.slice(0, 900)));
