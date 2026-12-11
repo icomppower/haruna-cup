@@ -165,6 +165,7 @@ export function createEvent({ drive, state, tr, hud, startRace, fmt }) {
     if (S.phase === 'landing') { if (S.attract === 'replay' && (drive.mode === 'idle' || state.view !== 'replay') && c.s < C.s1 - 60) { S.best = null; attract(); }   // a replay that does not reach the line is dropped
       else if (c.s >= C.s1 || drive.mode === 'idle' || c.t > 240) attract(); }
     else if (S.phase === 'race' && R && R.phase === 'done' && R.result) { const res = { ...R.result, log: R.result.restarted ? null : drive.inputLog() }; S.lastRes = res; setPhase('result'); saveRun(res); draw(); }
+    if (S.testDrive && S.phase === 'race') { const v = Math.hypot(c.vx, c.vy), st = Math.min(tr.length - 1, c.s + 4 + 0.3 * v), tp = tr.at(st, drive.line.dAt(st), 0); drive.touch.steer = Math.max(-1, Math.min(1, 3.4 * wrap(Math.atan2(tp[0] - c.x, -(tp[2] - c.z)) - c.psi))); }   // test hook: steers like a player would, through the same assists
     send(now); stepRemotes(dt, now); drawTags(vp);
     if ((drawT -= dt) < 0 || dirty) { drawT = 0.5; paint(); }
   }
@@ -172,5 +173,5 @@ export function createEvent({ drive, state, tr, hud, startRace, fmt }) {
   attract(); draw();
   if (sb) { join(); loadRuns(); counts(); edge(); setInterval(counts, 20000); setInterval(edge, 60000);
     sb.auth.getSession().then(({ data }) => { if (data.session) { S.uid = data.session.user.id; S.feats.auth = true; rebuild(); } }); }   // a returning player keeps their anonymous account
-  return { frame, remotes: () => shown.map(o => ({ s: o.rs, d: o.rd, yaw: o.ry, v: o.v, spin: o.spin })), S, go, again, attract };
+  return { frame, remotes: () => shown.map(o => ({ s: o.rs, d: o.rd, yaw: o.ry, v: o.v, spin: o.spin })), S, go, again, attract, dbg: { drive, state } };
 }

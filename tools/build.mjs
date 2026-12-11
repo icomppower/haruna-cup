@@ -1,4 +1,4 @@
-// node tools/build.mjs [--min]  -> dist/{index.html, app.js, favicon.svg, og.jpg, assets/*, tracks/haruna/*}
+// node tools/build.mjs (always minified, no comments: bundled library doc comments must not reach dist)  -> dist/{index.html, app.js, favicon.svg, og.jpg, assets/*, tracks/haruna/*}
 // Haruna Cup ships one course and one car. The Supabase project URL and publishable key are read at build time
 // from .env.local (or the environment); nothing else is read from it.
 import { build } from 'esbuild'; import fs from 'node:fs';
@@ -7,7 +7,7 @@ if (fs.existsSync('.env.local')) for (const l of fs.readFileSync('.env.local', '
 const SB_URL = env.SUPABASE_URL || '', SB_KEY = env.SUPABASE_PUBLISHABLE_KEY || '';
 if (!SB_URL || !SB_KEY) console.warn('build: SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY not set: the game builds without the live features');
 fs.mkdirSync('dist/assets', { recursive: true });
-await build({ entryPoints: ['src/app.js'], bundle: true, format: 'esm', outfile: 'dist/app.js', minify: process.argv.includes('--min'), logLevel: 'warning', define: { __SB_URL__: JSON.stringify(SB_URL), __SB_KEY__: JSON.stringify(SB_KEY) } });
+await build({ entryPoints: ['src/app.js'], bundle: true, format: 'esm', outfile: 'dist/app.js', minify: true, legalComments: 'none', logLevel: 'warning', define: { __SB_URL__: JSON.stringify(SB_URL), __SB_KEY__: JSON.stringify(SB_KEY) } });
 fs.copyFileSync('index.html', 'dist/index.html');
 for (const f of ['favicon.svg', 'og.jpg']) if (fs.existsSync('public/' + f)) fs.copyFileSync('public/' + f, 'dist/' + f);
 const SHIP = { course: 'haruna', car: 'fr-hatch' };
