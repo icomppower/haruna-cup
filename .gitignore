@@ -1,0 +1,15 @@
+node_modules
+.DS_Store
+.env.local
+.env*.local
+.vercel
+dist
+# Haruna Cup ships one course and one car; the rest of the source game stays on disk, untracked
+data
+deliver
+shots
+tracks/*
+!tracks/haruna
+!tracks/index.json
+assets/cars/*
+!assets/cars/fr-hatch.*

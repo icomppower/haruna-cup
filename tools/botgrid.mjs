@@ -1,0 +1,10 @@
+// node tools/botgrid.mjs <car> '<json grid: {key: [values]}>' [paces]  -> every combination, run at each pace; lists the ones with no crash or damage
+import { TRACK_DIR, COURSE_OPT } from './argv.mjs';
+import fs from 'node:fs'; import path from 'node:path';
+import { loadTrack } from '../src/track.js'; import { newCar, stepCar, packInput, DT, TUNE } from '../src/sim.js'; import { buildLine, newBot, botInput, BOT } from '../src/bot.js'; import { carOf } from '../src/cars.js';
+const [id, gj = '{}', pj = '1,0.97,0.94'] = process.argv.slice(2), CAR = carOf(id), grid = JSON.parse(gj), paces = pj.split(',').map(Number);
+const A = TRACK_DIR, tr = await loadTrack(async (n, t) => { const b = fs.readFileSync(path.join(A, n)); return t === 'json' ? JSON.parse(b) : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); }, COURSE_OPT);
+const keys = Object.keys(grid); let combos = [{}]; for (const k of keys) combos = combos.flatMap(c => grid[k].map(v => ({ ...c, [k]: v })));
+for (const x of combos) { const xt = Object.fromEntries(Object.entries(x).filter(([k]) => k.startsWith('T.')).map(([k, v]) => [k.slice(2), v])), xb = Object.fromEntries(Object.entries(x).filter(([k]) => !k.startsWith('T.'))), T = { ...TUNE, ...CAR.tune, ...xt }, B = { ...BOT, ...CAR.bot, ...xb }, line = buildLine(tr, T, B), res = [];
+  for (const p of paces) { const c = newCar(tr), b = newBot(), ev = []; b.pace = p; while (!c.done && !c.crashed && c.t < 700) { stepCar(c, packInput(botInput(c, tr, line, b, DT, T, B)), tr, T); if (c.gutEvt && c.gutEvt !== ev.at(-1)?.e && c.gutEvt.kind !== 'jolt') ev.push({ e: c.gutEvt }); } res.push(c.crashed ? `CRASH@${c.s.toFixed(0)}` : `${c.t.toFixed(1)}${c.gutN.damage ? '/dmg' + c.gutN.damage : ''}${c.wallHits ? '/w' + c.wallHits : ''}${process.env.EV && ev.length ? '[' + ev.map(x => x.e.kind[0] + Math.round(x.e.s) + '@' + Math.round(x.e.kmh)).join(',') + ']' : ''}`); }
+  const clean = res.every(r => !/CRASH|dmg/.test(r)); console.log(clean ? 'OK ' : '-- ', JSON.stringify(x), res.join('  ')); }

@@ -1,0 +1,6 @@
+{
+ "id": "haruna", "name": "Haruna", "variant": null, "region": "jp", "locale": "jp", "type": "p2p", "handling": "touge",
+ "directions": ["down"], "variants": null, "lighting": ["dusk", "night"], "laps": null, "drive": "L", "signs": "jp",
+ "races": [{ "id": "sprint", "name": "Hairpin sprint 1.5 km", "s0": 5500, "s1": 6950 }, { "id": "full", "name": "Full descent 8.5 km", "s0": 60, "s1e": 120 }],
+ "length": 8616, "hairpins": 17, "attribution": "© OpenStreetMap contributors (ODbL) · 出典：国土地理院"
+}
