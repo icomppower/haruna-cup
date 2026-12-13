@@ -5,16 +5,17 @@ import { COMMON, SCENE, SHADOW, BAKE, SKYBAKE, POST, CAR } from './wgsl.js';
 import { createDrive } from './drive.js';
 import { createHud } from './hud.js';
 import { CARS as ROSTER, CAR as CAR_BY, carOf, DEFAULT_CAR, creditHTML, peakPS } from './cars.js';
-import { newCar } from './sim.js';
+import { newCar, TUNE } from './sim.js';
+import { COURSES as EVENT_COURSES, pickCourse, applyCourse, raceIndex } from './courses.js';
 import * as K from './career.js';
 import { createEvent } from './event.js';
 import { t, tx, tv, LANGS, lang, langInfo, setLang, nextLang, onLang, missing } from './i18n.js';
 
 const Q = new URLSearchParams(location.search), CAP = Q.has('cap'), BENCH = Q.has('bench');
-// course: ?course=<id>&dir=fwd|rev, else the last one picked. Only this course's folder is fetched.
+// course: ?course=<event course id from src/courses.js>, else the first enabled one. Only this course's folder is fetched.
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-const COURSE_ID = (() => { const q = Q.get('course') || lsGet('touge.course') || 'haruna'; return /^[a-z0-9-]{1,32}$/.test(q) ? q : 'haruna'; })();
-const COURSE_DIR = (() => { const d = Q.get('dir') || lsGet('touge.dir.' + COURSE_ID) || 'fwd'; return d === 'rev' ? 'rev' : 'fwd'; })();
+const EC = pickCourse(Q.get('course')) || EVENT_COURSES[0], COURSE_ID = EC.track;
+const COURSE_DIR = EC.dir === 'rev' ? 'rev' : 'fwd';
 const $ = id => document.getElementById(id);
 const log = (...a) => console.log(...a);
 // ---------- math ----------
@@ -79,7 +80,8 @@ async function main() {
   let courseMeta = null; try { courseMeta = await get(TB)('meta.json', 'json'); } catch (e) { courseMeta = null; }
   const tr = await loadTrack(get(courseMeta ? TB : 'tracks/haruna/'), { dir: courseMeta && courseMeta.directions && courseMeta.directions.length > 1 ? COURSE_DIR : 'fwd' });
   tr.course = courseMeta || { id: 'haruna', name: 'Haruna', region: 'jp', locale: 'jp', directions: ['down'], races: [] }; tr.course.dir = tr.meta.reversed ? 'rev' : 'fwd';
-  { const vr = Q.get('var'); if (vr && (tr.course.variants || []).slice(1).includes(vr)) tr.course.variant_on = vr; }
+  { const vr = EC.variant; if (vr && (tr.course.variants || []).slice(1).includes(vr)) tr.course.variant_on = vr; }
+  applyCourse(tr, EC, TUNE);
   const setAttr = () => { const C = tr.course, el = document.getElementById('crs'); if (el) el.textContent = `${C.id === 'haruna' ? t('Haruna · Gunma Route 33') : tx(C.name) + (C.variant ? ' · ' + tx(C.variant) : '')} · ${t('road © OpenStreetMap contributors (ODbL)')} · ${C.region === 'jp' ? t('elevation & aerial 出典：国土地理院') : t('elevation USGS 3DEP · aerial USGS NAIP')}`; }; setAttr(); onLang(setAttr);
   const POSES = posesOf(tr), KITW = `const KIT_CENTRE: i32 = ${({ white: 0, 'double-yellow': 1, none: 2 })[kitOf(tr.course.locale).centre] ?? 0};`, CITY = !!kitOf(tr.course.locale).walls, KC = c => { c = c.replace('const KIT_CENTRE: i32 = 0;', KITW); return CITY ? c.replace('const KIT_CITY: bool = false;', 'const KIT_CITY: bool = true;').replace('const SODIUM = vec3f(1.0, 0.56, 0.20);', 'const SODIUM = vec3f(0.92, 0.96, 1.0);').replace('* 40.0) * F.misc2.x * i.k', '* 9.0) * F.misc2.x * i.k * 0.35').replace('emis = SODIUM * 60.0 * F.misc2.x;', 'emis = SODIUM * 9.0 * F.misc2.x;') : c; };
   const road = G.buildRoad(tr), terr = G.buildTerrain(tr), far = G.buildFar(tr), trees = G.placeTrees(tr), tmesh = [...G.SPECIES.map((s, i) => G.buildTree(s, i + 1)), G.buildBush(5)];
@@ -723,7 +725,7 @@ async function main() {
     if ((hudT -= dt) < 0) { hudT = 0.25; $('stat').textContent = `${t(MODES[state.mode].name)} · ${t(state.view)}${state.view === 'pose' ? ' ' + (state.pose + 1) + ' ' + POSES[state.pose].name : ''} · ${fpsEma.toFixed(0)} fps · gpu ${gpuEma.toFixed(1)} ms · ${IW}×${IH} (${Math.round(state.scale * 100)}%)${state.bench ? ' · BENCH ' + state.t.toFixed(0) + ' s' : ''}`; }
     requestAnimationFrame(tick);
   }
-  if (BENCH) startBench(['cam', 'vs'].includes(Q.get('bench')) ? Q.get('bench') : 'bot'); else { drive.course = 0; EVENT = createEvent({ drive, state, tr, hud, startRace, fmt }); window.__event = EVENT; }
+  if (BENCH) startBench(['cam', 'vs'].includes(Q.get('bench')) ? Q.get('bench') : 'bot'); else { drive.course = raceIndex(drive, EC); EVENT = createEvent({ drive, state, tr, hud, startRace, fmt, course: EC, courses: EVENT_COURSES }); window.__event = EVENT; }
   // a fresh visit (no ?course in the address) starts at the course picker, so the player chooses where to drive first
   if (!EVENT && !Q.get('course') && !CAP && !BENCH) openPicker();
   requestAnimationFrame(tick);

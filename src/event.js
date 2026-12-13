@@ -5,16 +5,18 @@ import { TUNE } from './sim.js';
 
 /* global __SB_URL__, __SB_KEY__ */
 const SB_URL = typeof __SB_URL__ === 'string' ? __SB_URL__ : '', SB_KEY = typeof __SB_KEY__ === 'string' ? __SB_KEY__ : '';
-const COURSE = 'haruna-sprint', TAGLINE = 'Haruna Cup — race the room down a real mountain pass. Live board on Supabase.';
+const TAGLINE = 'Haruna Cup — race the room down a real mountain pass. Live board on Supabase.';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 
-export function createEvent({ drive, state, tr, hud, startRace, fmt }) {
-  const EV = TUNE.event, C = drive.COURSES[0], $ = id => document.getElementById(id);
+export function createEvent({ drive, state, tr, hud, startRace, fmt, course, courses }) {
+  // the picked course (src/courses.js): its id filters runs, board, replays and the Realtime channel
+  const COURSE = course.id, CI = drive.course, MANY = courses.length > 1, BOARD = (MANY ? course.name + ' · ' : '') + course.label;
+  const EV = TUNE.event, C = drive.COURSES[CI], $ = id => document.getElementById(id);
   const sb = SB_URL && SB_KEY ? createClient(SB_URL, SB_KEY) : null;
   const cid = Math.random().toString(36).slice(2, 10);
-  const S = { phase: 'landing', nick: ls.get('haruna.nick') || '', uid: null, runs: [], board: [], here: 0, hereNames: [], counts: null, feats: {}, msgs: [], edgeMs: null, last5: [], best: null, bestTried: new Set(), sentAt: 0, joined: false, lastRes: null, saved: null, tracked: false };
+  const S = { course: COURSE, phase: 'landing', nick: ls.get('haruna.nick') || '', uid: null, runs: [], board: [], here: 0, hereNames: [], counts: null, feats: {}, msgs: [], edgeMs: null, last5: [], best: null, bestTried: new Set(), sentAt: 0, joined: false, lastRes: null, saved: null, tracked: false };
   const remotes = new Map();
   if (hud && hud.guide && EV.guide) { hud.guide.other = true; hud.guide.vs = true; }
   window.__ev = S;
@@ -24,6 +26,7 @@ export function createEvent({ drive, state, tr, hud, startRace, fmt }) {
   root.innerHTML = `
   <div id="evLand"><div class="evCard">
     <h1>Haruna Cup</h1><p class="evTag">${esc(TAGLINE)}</p>
+    ${MANY ? `<div id="evPick">${courses.map(c => `<a href="?course=${esc(c.id)}" data-c="${esc(c.id)}"${c.id === COURSE ? ' class="on"' : ''}>${esc(c.name)}<i>${esc(c.label)}</i></a>`).join('')}</div>` : ''}
     <form id="evForm"><input id="evNick" maxlength="16" placeholder="Nickname" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"><button id="evGo" type="submit">Race</button></form>
     <p class="evHelp">Steer with ← → (Down brakes). Phone: left and right thumbs, both to brake. The car does the throttle.</p>
     <div id="evLast" class="evLast"></div>
@@ -54,7 +57,7 @@ export function createEvent({ drive, state, tr, hud, startRace, fmt }) {
     const n = nickEl.value.trim().slice(0, 16); if (!n) { nickEl.focus(); return; }
     S.nick = n; ls.set('haruna.nick', n); nickEl.blur(); signIn(); start();
   }
-  function start() { setPhase('race'); S.lastRes = null; S.saved = null; $('evRes').innerHTML = ''; drive.course = 0; drive.cam = 'chase'; startRace('ta'); }
+  function start() { setPhase('race'); S.lastRes = null; S.saved = null; $('evRes').innerHTML = ''; drive.course = CI; drive.cam = 'chase'; startRace('ta'); }
   function again() { if (S.phase === 'result') start(); }
 
   // ---------- Supabase: auth ----------
@@ -100,7 +103,7 @@ export function createEvent({ drive, state, tr, hud, startRace, fmt }) {
   async function counts() { if (!sb) return; const { data, error } = await sb.rpc('room_counts'); if (!error && data) { S.counts = data; draw(); } }
   async function edge() {
     if (!sb) return; const t0 = performance.now();
-    try { const res = await fetch(`${SB_URL}/functions/v1/room-stats`, { headers: { apikey: SB_KEY } }); if (!res.ok) return; const j = await res.json(); S.edgeMs = Math.round(performance.now() - t0); S.feats.edge = true; S.last5 = j.last5 || []; S.edge = j; draw(); }
+    try { const res = await fetch(`${SB_URL}/functions/v1/room-stats?course=${encodeURIComponent(COURSE)}`, { headers: { apikey: SB_KEY } }); if (!res.ok) return; const j = await res.json(); S.edgeMs = Math.round(performance.now() - t0); S.feats.edge = true; S.last5 = (j.course ? j.course === COURSE : COURSE === courses[0].id) ? j.last5 || [] : [] /* a function that predates ?course= only knows the first course */; S.edge = j; draw(); }
     catch (e) { /* the function is optional */ }
   }
   // ---------- realtime: one channel for the course (database changes, presence, broadcast) ----------
@@ -146,7 +149,7 @@ export function createEvent({ drive, state, tr, hud, startRace, fmt }) {
     dirty = false; const now = performance.now(); S.msgs = S.msgs.filter(t => now - t < 10000);
     const mine = S.uid ? S.board.findIndex(r => r.user_id === S.uid) : -1, top = S.board.slice(0, 10);
     $('evHere').innerHTML = S.feats.presence ? `<b>${S.here}</b> here now` : '';
-    $('evBoard').innerHTML = S.feats.db ? `<div class="evH">Live board · hairpin sprint</div>` + (top.length ? `<ol>${top.map((r, i) => `<li class="${i === mine ? 'me' : ''}"><span>${i + 1}</span><span>${esc(r.nickname)}</span><span>${tm(r.time_ms)}</span></li>`).join('')}</ol>` : `<div class="evEmpty">No times yet. Set the first one.</div>`) + (mine >= 0 ? `<div class="evMine">Your best ${tm(S.board[mine].time_ms)} · rank ${mine + 1} of ${S.board.length}</div>` : '') : '';
+    $('evBoard').innerHTML = S.feats.db ? `<div class="evH">Live board · ${esc(BOARD)}</div>` + (top.length ? `<ol>${top.map((r, i) => `<li class="${i === mine ? 'me' : ''}"><span>${i + 1}</span><span>${esc(r.nickname)}</span><span>${tm(r.time_ms)}</span></li>`).join('')}</ol>` : `<div class="evEmpty">No times yet. Set the first one.</div>`) + (mine >= 0 ? `<div class="evMine">Your best ${tm(S.board[mine].time_ms)} · rank ${mine + 1} of ${S.board.length}</div>` : '') : '';
     const c = S.counts || {}, rows = [];
     if (S.feats.auth || c.players_today > 0) rows.push(['Auth', c.players_today ?? 1, 'players signed in today']);
     if (S.feats.db) rows.push(['Database', c.runs ?? S.runs.length, 'runs saved']);
