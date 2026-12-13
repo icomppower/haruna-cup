@@ -1,0 +1,36 @@
+{
+ "id": "iroha-up",
+ "name": "Irohazaka",
+ "variant": "Second road (uphill)",
+ "option": null,
+ "region": "jp",
+ "locale": "jp",
+ "type": "p2p",
+ "handling": "touge",
+ "directions": [
+  "up"
+ ],
+ "variants": [
+  "classic",
+  "modern"
+ ],
+ "lighting": [
+  "dusk",
+  "night"
+ ],
+ "laps": null,
+ "drive": "L",
+ "signs": "iroha-up",
+ "races": [
+  {
+   "id": "full",
+   "name": "Full 9.1 km",
+   "s0": 60,
+   "s1e": 120
+  }
+ ],
+ "length": 9050,
+ "hairpins": 21,
+ "bends": 55,
+ "attribution": "© OpenStreetMap contributors (ODbL) · 出典：国土地理院"
+}

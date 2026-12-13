@@ -13,6 +13,7 @@ export const COURSES = [
   { id: 'akagi-down', track: 'akagi', dir: 'rev', s0: 1800, s1: 3800, name: 'Akagi', label: 'downhill sprint', tune: {} },
   { id: 'myogi-down', track: 'myogi', dir: 'fwd', s0: 3750, s1: 5750, name: 'Myogi', label: 'downhill sprint', tune: {} },
   { id: 'usui-down', track: 'usui', dir: 'rev', s0: 5900, s1: 7900, name: 'Usui', label: 'downhill sprint', tune: {} },
+  { id: 'irohazaka-up', track: 'iroha-up', dir: 'fwd', s0: 5300, s1: 7300, name: 'Irohazaka', label: 'uphill sprint', tune: {} },
 ];
 export const pickCourse = id => COURSES.find(c => c.id === id) || null;
 // call after tr.course is set and before createDrive: the section to race and the per-course assists

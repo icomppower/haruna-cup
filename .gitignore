@@ -13,6 +13,7 @@ tracks/*
 !tracks/akagi
 !tracks/myogi
 !tracks/usui
+!tracks/iroha-up
 !tracks/index.json
 assets/cars/*
 !assets/cars/fr-hatch.*
