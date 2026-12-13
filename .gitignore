@@ -11,6 +11,7 @@ shots
 tracks/*
 !tracks/haruna
 !tracks/akagi
+!tracks/myogi
 !tracks/index.json
 assets/cars/*
 !assets/cars/fr-hatch.*
