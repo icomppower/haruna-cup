@@ -10,6 +10,7 @@ deliver
 shots
 tracks/*
 !tracks/haruna
+!tracks/hakone-nanamagari
 !tracks/akagi
 !tracks/myogi
 !tracks/usui
