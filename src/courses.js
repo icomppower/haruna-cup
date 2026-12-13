@@ -10,6 +10,7 @@
 //   tune    per-course overrides for TUNE.event (src/sim.js); {} unless the novice check needs one
 export const COURSES = [
   { id: 'haruna-sprint', track: 'haruna', dir: 'fwd', race: 'sprint', name: 'Haruna', label: 'hairpin sprint', tune: {} },
+  { id: 'akagi-down', track: 'akagi', dir: 'rev', s0: 1800, s1: 3800, name: 'Akagi', label: 'downhill sprint', tune: {} },
 ];
 export const pickCourse = id => COURSES.find(c => c.id === id) || null;
 // call after tr.course is set and before createDrive: the section to race and the per-course assists

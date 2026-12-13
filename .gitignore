@@ -10,6 +10,7 @@ deliver
 shots
 tracks/*
 !tracks/haruna
+!tracks/akagi
 !tracks/index.json
 assets/cars/*
 !assets/cars/fr-hatch.*
